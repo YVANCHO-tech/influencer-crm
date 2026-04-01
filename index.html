@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>HTS Influencer CRM</title>
+<style>
+:root {
+  --bg: #0f0f13;
+  --card: #1a1a24;
+  --border: #2a2a3a;
+  --accent: #6c5ce7;
+  --accent2: #00cec9;
+  --green: #00b894;
+  --orange: #fdcb6e;
+  --red: #d63031;
+  --text: #dfe6e9;
+  --muted: #636e72;
+  --radius: 12px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding-bottom: 80px;
+}
+.header {
+  background: linear-gradient(135deg, var(--accent), #8b5cf6);
+  padding: 20px 16px 16px;
+  position: sticky; top: 0; z-index: 100;
+}
+.header h1 { font-size: 20px; font-weight: 700; }
+.header p { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+
+/* Tabs */
+.tab-bar {
+  display: flex;
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tab-bar button {
+  flex: 1; background: none; border: none; color: var(--muted);
+  padding: 10px 4px 8px; font-size: 10px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.tab-bar button.active { color: var(--accent); }
+.tab-bar button svg { width: 22px; height: 22px; }
+
+.page { display: none; padding: 16px; }
+.page.active { display: block; }
+
+/* Stats grid */
+.stats-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--card); border-radius: var(--radius); padding: 14px;
+  border: 1px solid var(--border);
+}
+.stat-card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.stat-card .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+.stat-card .value.green { color: var(--green); }
+.stat-card .value.accent { color: var(--accent); }
+.stat-card .value.orange { color: var(--orange); }
+.stat-card .value.red { color: var(--red); }
+
+/* Pipeline */
+.pipeline-section { margin-bottom: 20px; }
+.pipeline-section h3 {
+  font-size: 13px; text-transform: uppercase; letter-spacing: 1px;
+  color: var(--muted); margin-bottom: 10px;
+}
+.pipeline-bar {
+  display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px;
+  margin-bottom: 6px;
+}
+.pipeline-bar div { height: 100%; border-radius: 4px; transition: width 0.5s; }
+.pipeline-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; }
+.pipeline-legend span::before {
+  content: ''; display: inline-block; width: 8px; height: 8px;
+  border-radius: 50%; margin-right: 4px; vertical-align: middle;
+}
+
+/* Contact cards */
+.contact-card {
+  background: var(--card); border-radius: var(--radius); padding: 14px;
+  border: 1px solid var(--border); margin-bottom: 10px;
+  cursor: pointer; transition: border-color 0.2s;
+}
+.contact-card:active { border-color: var(--accent); }
+.contact-row { display: flex; justify-content: space-between; align-items: center; }
+.contact-name { font-weight: 600; font-size: 15px; }
+.contact-handle { font-size: 13px; color: var(--accent2); }
+.contact-followers { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.contact-meta { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.badge {
+  font-size: 10px; padding: 3px 8px; border-radius: 20px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.badge-lead { background: #6c5ce722; color: var(--accent); }
+.badge-contacted { background: #fdcb6e22; color: var(--orange); }
+.badge-call { background: #00cec922; color: var(--accent2); }
+.badge-closed { background: #00b89422; color: var(--green); }
+.badge-lost { background: #d6303122; color: var(--red); }
+.badge-followup { background: #d6303122; color: var(--red); }
+
+/* Filters */
+.filters {
+  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 12px;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.filters::-webkit-scrollbar { display: none; }
+.filter-btn {
+  background: var(--card); border: 1px solid var(--border); color: var(--text);
+  padding: 6px 14px; border-radius: 20px; font-size: 12px;
+  white-space: nowrap; cursor: pointer;
+}
+.filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* Forms */
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; background: var(--bg); border: 1px solid var(--border);
+  color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 14px;
+  font-family: inherit;
+}
+.form-group textarea { min-height: 80px; resize: vertical; }
+.form-group select { appearance: none; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--accent); color: #fff; border: none; padding: 12px 20px;
+  border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+  width: 100%; margin-top: 8px;
+}
+.btn-outline {
+  background: transparent; border: 1px solid var(--border); color: var(--text);
+}
+.btn-danger { background: var(--red); }
+.btn-green { background: var(--green); }
+.btn-sm { padding: 8px 14px; font-size: 12px; width: auto; margin-top: 0; }
+
+/* Search */
+.search-bar {
+  width: 100%; background: var(--card); border: 1px solid var(--border);
+  color: var(--text); padding: 10px 12px; border-radius: 8px; font-size: 14px;
+  margin-bottom: 12px; font-family: inherit;
+}
+
+/* Messages */
+.message-template {
+  background: var(--card); border-radius: var(--radius); padding: 14px;
+  border: 1px solid var(--border); margin-bottom: 10px;
+}
+.message-template h4 { font-size: 14px; margin-bottom: 6px; }
+.message-template p { font-size: 13px; color: var(--muted); line-height: 1.5; white-space: pre-wrap; }
+.message-template .copy-btn {
+  background: var(--accent); color: #fff; border: none; padding: 6px 12px;
+  border-radius: 6px; font-size: 11px; margin-top: 8px; cursor: pointer;
+}
+
+/* Recommendations */
+.rec-card {
+  background: var(--card); border-radius: var(--radius); padding: 14px;
+  border-left: 3px solid var(--accent); margin-bottom: 10px;
+}
+.rec-card h4 { font-size: 14px; margin-bottom: 4px; }
+.rec-card p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+/* Modal */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  z-index: 200; align-items: flex-end; justify-content: center;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+  background: var(--card); border-radius: 16px 16px 0 0; padding: 20px 16px;
+  width: 100%; max-width: 500px; max-height: 85vh; overflow-y: auto;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+.modal h2 { font-size: 18px; margin-bottom: 16px; }
+.modal-close {
+  background: none; border: none; color: var(--muted); font-size: 24px;
+  position: absolute; top: 16px; right: 16px; cursor: pointer;
+}
+
+/* Notes */
+.notes-section { margin-top: 12px; }
+.note-item {
+  background: var(--bg); padding: 8px 10px; border-radius: 6px;
+  margin-bottom: 6px; font-size: 12px;
+}
+.note-item .note-date { color: var(--muted); font-size: 10px; }
+
+/* Fab */
+.fab {
+  position: fixed; bottom: 80px; right: 16px; width: 56px; height: 56px;
+  background: var(--accent); border: none; border-radius: 50%;
+  color: #fff; font-size: 28px; cursor: pointer; z-index: 50;
+  box-shadow: 0 4px 20px rgba(108,92,231,0.4);
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Actions row */
+.actions-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+/* Export */
+.section-title {
+  font-size: 16px; font-weight: 700; margin-bottom: 12px;
+}
+
+/* Toast */
+.toast {
+  position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
+  background: var(--green); color: #fff; padding: 10px 20px;
+  border-radius: 8px; font-size: 13px; font-weight: 600;
+  z-index: 300; opacity: 0; transition: opacity 0.3s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; }
+
+.empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+.empty-state p { font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>HTS Influencer CRM</h1>
+  <p>Trading Partnership Outreach</p>
+</div>
+
+<!-- PAGES -->
+
+<!-- Dashboard -->
+<div id="page-dashboard" class="page active">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="label">Total Leads</div><div class="value accent" id="stat-total">0</div></div>
+    <div class="stat-card"><div class="label">Contacted</div><div class="value orange" id="stat-contacted">0</div></div>
+    <div class="stat-card"><div class="label">Closed</div><div class="value green" id="stat-closed">0</div></div>
+    <div class="stat-card"><div class="label">Close Rate</div><div class="value green" id="stat-rate">0%</div></div>
+    <div class="stat-card"><div class="label">On Call</div><div class="value accent" id="stat-call">0</div></div>
+    <div class="stat-card"><div class="label">Need Follow-up</div><div class="value red" id="stat-followup">0</div></div>
+  </div>
+
+  <div class="pipeline-section">
+    <h3>Pipeline</h3>
+    <div class="pipeline-bar" id="pipeline-bar"></div>
+    <div class="pipeline-legend">
+      <span style="--c: var(--accent);" class="leg-lead">Lead</span>
+      <span style="--c: var(--orange);" class="leg-contacted">Contacted</span>
+      <span style="--c: var(--accent2);" class="leg-call">On Call</span>
+      <span style="--c: var(--green);" class="leg-closed">Closed</span>
+      <span style="--c: var(--red);" class="leg-lost">Lost</span>
+    </div>
+  </div>
+
+  <div class="section-title">Recommendations</div>
+  <div id="recommendations"></div>
+</div>
+
+<!-- Contacts -->
+<div id="page-contacts" class="page">
+  <input type="text" class="search-bar" placeholder="Search contacts..." id="search-input" oninput="renderContacts()">
+  <div class="filters" id="filters-bar">
+    <button class="filter-btn active" data-filter="all" onclick="setFilter('all')">All</button>
+    <button class="filter-btn" data-filter="lead" onclick="setFilter('lead')">Leads</button>
+    <button class="filter-btn" data-filter="contacted" onclick="setFilter('contacted')">Contacted</button>
+    <button class="filter-btn" data-filter="call_scheduled" onclick="setFilter('call_scheduled')">On Call</button>
+    <button class="filter-btn" data-filter="closed" onclick="setFilter('closed')">Closed</button>
+    <button class="filter-btn" data-filter="needs_followup" onclick="setFilter('needs_followup')">Follow-up</button>
+    <button class="filter-btn" data-filter="lost" onclick="setFilter('lost')">Lost</button>
+  </div>
+  <div id="contacts-list"></div>
+</div>
+
+<!-- Messages -->
+<div id="page-messages" class="page">
+  <div class="section-title">Outreach Templates</div>
+  <p style="font-size:12px;color:var(--muted);margin-bottom:16px;">Tap copy, then personalize with their name and content style.</p>
+  <div id="message-templates"></div>
+
+  <div class="section-title" style="margin-top:24px;">Follow-up Templates</div>
+  <div id="followup-templates"></div>
+
+  <div class="section-title" style="margin-top:24px;">Custom Template</div>
+  <div class="form-group">
+    <label>Template Name</label>
+    <input type="text" id="custom-tpl-name" placeholder="e.g. Warm intro">
+  </div>
+  <div class="form-group">
+    <label>Message</label>
+    <textarea id="custom-tpl-body" placeholder="Write your template..."></textarea>
+  </div>
+  <button class="btn" onclick="saveCustomTemplate()">Save Template</button>
+  <div id="custom-templates" style="margin-top:16px;"></div>
+</div>
+
+<!-- Settings -->
+<div id="page-settings" class="page">
+  <div class="section-title">Data Management</div>
+  <button class="btn btn-outline" onclick="exportCSV()" style="margin-bottom:10px;">Export Contacts (CSV)</button>
+  <button class="btn btn-outline" onclick="document.getElementById('import-csv').click()" style="margin-bottom:10px;">Import Contacts (CSV)</button>
+  <input type="file" id="import-csv" accept=".csv" style="display:none;" onchange="importCSV(event)">
+  <button class="btn btn-outline" onclick="exportJSON()" style="margin-bottom:10px;">Backup All Data (JSON)</button>
+  <button class="btn btn-outline" onclick="document.getElementById('import-json').click()" style="margin-bottom:10px;">Restore Backup (JSON)</button>
+  <input type="file" id="import-json" accept=".json" style="display:none;" onchange="importJSON(event)">
+
+  <div class="section-title" style="margin-top:24px;">Outreach Stats</div>
+  <div id="outreach-stats"></div>
+
+  <div class="section-title" style="margin-top:24px;">Tips for Finding Influencers</div>
+  <div class="rec-card">
+    <h4>Where to Find Trading Influencers</h4>
+    <p>1. Search Instagram hashtags: #forextrader #daytrader #tradinglifestyle #goldtrading #xauusd
+2. Use tools like HypeAuditor, Modash, or Heepsy to filter by niche + follower range (30k-400k)
+3. Browse TikTok trading creators and check their Instagram links
+4. Look at followers of large trading accounts (500k+) for mid-tier influencers
+5. Check trading Discord/Telegram communities for active promoters</p>
+  </div>
+
+  <button class="btn btn-danger" onclick="if(confirm('Delete ALL data? This cannot be undone.')) { localStorage.clear(); location.reload(); }" style="margin-top:24px;">Reset All Data</button>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openAddContact()">+</button>
+
+<!-- Add/Edit Contact Modal -->
+<div class="modal-overlay" id="modal-contact">
+  <div class="modal">
+    <h2 id="modal-title">Add Contact</h2>
+    <input type="hidden" id="edit-id">
+    <div class="form-group"><label>Instagram Handle</label><input type="text" id="f-handle" placeholder="@username"></div>
+    <div class="form-group"><label>Name</label><input type="text" id="f-name" placeholder="Full name"></div>
+    <div class="form-group"><label>Followers</label><input type="number" id="f-followers" placeholder="e.g. 85000"></div>
+    <div class="form-group"><label>Niche</label><input type="text" id="f-niche" placeholder="e.g. Forex, Gold, Crypto"></div>
+    <div class="form-group"><label>Has Telegram/Discord?</label>
+      <select id="f-community">
+        <option value="unknown">Unknown</option>
+        <option value="telegram">Telegram</option>
+        <option value="discord">Discord</option>
+        <option value="both">Both</option>
+        <option value="none">None</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Status</label>
+      <select id="f-status">
+        <option value="lead">Lead (Not contacted)</option>
+        <option value="contacted">Contacted</option>
+        <option value="call_scheduled">Call Scheduled</option>
+        <option value="closed">Closed (Won)</option>
+        <option value="needs_followup">Needs Follow-up</option>
+        <option value="lost">Lost</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Email (optional)</label><input type="email" id="f-email" placeholder="email@example.com"></div>
+    <div class="form-group"><label>Notes</label><textarea id="f-notes" placeholder="Add notes..."></textarea></div>
+    <button class="btn" onclick="saveContact()">Save Contact</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="closeModal('modal-contact')">Cancel</button>
+    <div id="edit-actions" style="display:none;">
+      <button class="btn btn-danger" style="margin-top:8px;" onclick="deleteContact()">Delete Contact</button>
+    </div>
+  </div>
+</div>
+
+<!-- View Contact Modal -->
+<div class="modal-overlay" id="modal-view">
+  <div class="modal">
+    <h2 id="view-title">Contact</h2>
+    <div id="view-body"></div>
+    <div class="actions-row" style="margin-top:16px;">
+      <button class="btn btn-sm" onclick="quickStatus('contacted')">Mark Contacted</button>
+      <button class="btn btn-sm btn-green" onclick="quickStatus('call_scheduled')">Schedule Call</button>
+      <button class="btn btn-sm btn-green" onclick="quickStatus('closed')">Mark Closed</button>
+    </div>
+    <div class="notes-section">
+      <h4 style="font-size:13px;margin-bottom:8px;">Add Note</h4>
+      <div class="form-group"><textarea id="view-note" placeholder="Add a note..." style="min-height:50px;"></textarea></div>
+      <button class="btn btn-sm" onclick="addNote()">Add Note</button>
+      <div id="view-notes" style="margin-top:10px;"></div>
+    </div>
+    <button class="btn btn-outline" style="margin-top:12px;" onclick="editFromView()">Edit Contact</button>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="closeModal('modal-view')">Close</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Tab Bar -->
+<nav class="tab-bar">
+  <button class="active" onclick="switchTab('dashboard')" id="tab-dashboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </button>
+  <button onclick="switchTab('contacts')" id="tab-contacts">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    Contacts
+  </button>
+  <button onclick="switchTab('messages')" id="tab-messages">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    Messages
+  </button>
+  <button onclick="switchTab('settings')" id="tab-settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+    Settings
+  </button>
+</nav>
+
+<script>
+// ============ DATA LAYER ============
+const STORAGE_KEY = 'hts_crm_data';
+const TEMPLATES_KEY = 'hts_crm_templates';
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+function saveData(data) { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+function loadTemplates() {
+  try { return JSON.parse(localStorage.getItem(TEMPLATES_KEY)) || []; }
+  catch { return []; }
+}
+function saveTemplates(t) { localStorage.setItem(TEMPLATES_KEY, JSON.stringify(t)); }
+
+let contacts = loadData();
+let currentFilter = 'all';
+let viewingId = null;
+
+// ============ NAVIGATION ============
+function switchTab(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'dashboard') refreshDashboard();
+  if (name === 'contacts') renderContacts();
+  if (name === 'messages') renderMessages();
+  if (name === 'settings') renderSettings();
+}
+
+// ============ TOAST ============
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ============ MODAL ============
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+// ============ DASHBOARD ============
+function refreshDashboard() {
+  const total = contacts.length;
+  const contacted = contacts.filter(c => c.status === 'contacted').length;
+  const call = contacts.filter(c => c.status === 'call_scheduled').length;
+  const closed = contacts.filter(c => c.status === 'closed').length;
+  const followup = contacts.filter(c => c.status === 'needs_followup').length;
+  const lost = contacts.filter(c => c.status === 'lost').length;
+  const leads = contacts.filter(c => c.status === 'lead').length;
+
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-contacted').textContent = contacted + call;
+  document.getElementById('stat-closed').textContent = closed;
+  document.getElementById('stat-call').textContent = call;
+  document.getElementById('stat-followup').textContent = followup;
+
+  const rateBase = contacted + call + closed + lost;
+  const rate = rateBase > 0 ? Math.round((closed / rateBase) * 100) : 0;
+  document.getElementById('stat-rate').textContent = rate + '%';
+
+  // Pipeline bar
+  const bar = document.getElementById('pipeline-bar');
+  if (total === 0) {
+    bar.innerHTML = '<div style="width:100%;background:var(--border);"></div>';
+  } else {
+    bar.innerHTML = `
+      <div style="width:${(leads/total)*100}%;background:var(--accent);"></div>
+      <div style="width:${(contacted/total)*100}%;background:var(--orange);"></div>
+      <div style="width:${(call/total)*100}%;background:var(--accent2);"></div>
+      <div style="width:${(closed/total)*100}%;background:var(--green);"></div>
+      <div style="width:${(lost/total)*100}%;background:var(--red);"></div>
+    `;
+  }
+
+  // Recommendations
+  const recs = document.getElementById('recommendations');
+  const recItems = [];
+  if (followup > 0) recItems.push({ t: `Follow up with ${followup} contact${followup>1?'s':''}`, p: 'Contacts marked as needing follow-up. Don\'t let them go cold - send a quick check-in message today.' });
+  if (leads > 5) recItems.push({ t: `${leads} untouched leads`, p: 'You have leads waiting. Block 30 min to send personalized DMs to at least 5 of them.' });
+  if (rate < 10 && rateBase >= 5) recItems.push({ t: 'Close rate is below 10%', p: 'Try A/B testing your outreach messages. Lead with the value prop (80% profitable signals) earlier. Consider sending a short Loom video.' });
+  if (contacted > 5 && call === 0) recItems.push({ t: 'No calls scheduled', p: 'You\'ve contacted people but haven\'t booked calls. Push harder for the call in your follow-ups. Try: "Can I show you the results in a quick 10-min call?"' });
+  if (total === 0) recItems.push({ t: 'Get started!', p: 'Add your first leads. Search Instagram for #forextrader, #goldtrading, #daytrader and filter for accounts with 30k-400k followers.' });
+  if (closed > 0 && closed < 3) recItems.push({ t: 'Ask for referrals', p: `You've closed ${closed} deal${closed>1?'s':''}. Ask them if they know other influencers who'd be interested - warm intros convert 3-5x better.` });
+
+  const staleContacted = contacts.filter(c => {
+    if (c.status !== 'contacted') return false;
+    const lastAction = c.notes?.length ? new Date(c.notes[c.notes.length-1].date) : new Date(c.createdAt);
+    return (Date.now() - lastAction) > 3 * 24 * 60 * 60 * 1000;
+  });
+  if (staleContacted.length > 0) recItems.push({ t: `${staleContacted.length} stale contacts (3+ days)`, p: 'These contacts were messaged but haven\'t been updated in 3+ days. Follow up or mark as lost.' });
+
+  recs.innerHTML = recItems.length ? recItems.map(r => `<div class="rec-card"><h4>${r.t}</h4><p>${r.p}</p></div>`).join('') : '<div class="rec-card"><h4>Looking good!</h4><p>No urgent actions right now. Keep pushing!</p></div>';
+}
+
+// ============ CONTACTS ============
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+  renderContacts();
+}
+
+function renderContacts() {
+  const search = document.getElementById('search-input').value.toLowerCase();
+  let filtered = contacts.filter(c => {
+    if (currentFilter !== 'all' && c.status !== currentFilter) return false;
+    if (search && !c.name.toLowerCase().includes(search) && !c.handle.toLowerCase().includes(search) && !(c.niche||'').toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  // Sort: needs_followup first, then by date added (newest first)
+  filtered.sort((a, b) => {
+    if (a.status === 'needs_followup' && b.status !== 'needs_followup') return -1;
+    if (b.status === 'needs_followup' && a.status !== 'needs_followup') return 1;
+    return new Date(b.createdAt) - new Date(a.createdAt);
+  });
+
+  const list = document.getElementById('contacts-list');
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty-state"><p>No contacts found</p></div>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(c => {
+    const statusMap = { lead: ['Lead', 'badge-lead'], contacted: ['Contacted', 'badge-contacted'], call_scheduled: ['Call Scheduled', 'badge-call'], closed: ['Closed', 'badge-closed'], lost: ['Lost', 'badge-lost'], needs_followup: ['Follow-up', 'badge-followup'] };
+    const [label, cls] = statusMap[c.status] || ['Unknown', 'badge-lead'];
+    const followers = c.followers ? (c.followers >= 1000 ? (c.followers/1000).toFixed(c.followers >= 100000 ? 0 : 1) + 'k' : c.followers) : '?';
+    const community = c.community && c.community !== 'unknown' ? ` | ${c.community.charAt(0).toUpperCase() + c.community.slice(1)}` : '';
+    return `<div class="contact-card" onclick="viewContact('${c.id}')">
+      <div class="contact-row">
+        <div><div class="contact-name">${esc(c.name)}</div><div class="contact-handle">${esc(c.handle)}</div></div>
+        <span class="badge ${cls}">${label}</span>
+      </div>
+      <div class="contact-followers">${followers} followers${community}${c.niche ? ' | ' + esc(c.niche) : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// ============ ADD / EDIT CONTACT ============
+function openAddContact() {
+  document.getElementById('modal-title').textContent = 'Add Contact';
+  document.getElementById('edit-id').value = '';
+  document.getElementById('f-handle').value = '';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-followers').value = '';
+  document.getElementById('f-niche').value = '';
+  document.getElementById('f-community').value = 'unknown';
+  document.getElementById('f-status').value = 'lead';
+  document.getElementById('f-email').value = '';
+  document.getElementById('f-notes').value = '';
+  document.getElementById('edit-actions').style.display = 'none';
+  openModal('modal-contact');
+}
+
+function saveContact() {
+  const id = document.getElementById('edit-id').value;
+  const handle = document.getElementById('f-handle').value.trim();
+  const name = document.getElementById('f-name').value.trim();
+  if (!handle && !name) { showToast('Enter at least a name or handle'); return; }
+
+  const obj = {
+    id: id || Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
+    handle: handle || '@unknown',
+    name: name || handle,
+    followers: parseInt(document.getElementById('f-followers').value) || 0,
+    niche: document.getElementById('f-niche').value.trim(),
+    community: document.getElementById('f-community').value,
+    status: document.getElementById('f-status').value,
+    email: document.getElementById('f-email').value.trim(),
+    notes: [],
+    createdAt: new Date().toISOString(),
+  };
+
+  const noteText = document.getElementById('f-notes').value.trim();
+  if (noteText) obj.notes.push({ text: noteText, date: new Date().toISOString() });
+
+  if (id) {
+    const idx = contacts.findIndex(c => c.id === id);
+    if (idx >= 0) {
+      obj.notes = [...contacts[idx].notes, ...obj.notes];
+      obj.createdAt = contacts[idx].createdAt;
+      contacts[idx] = obj;
+    }
+  } else {
+    contacts.push(obj);
+  }
+
+  saveData(contacts);
+  closeModal('modal-contact');
+  showToast(id ? 'Contact updated' : 'Contact added');
+  renderContacts();
+  refreshDashboard();
+}
+
+function deleteContact() {
+  const id = document.getElementById('edit-id').value;
+  if (!id) return;
+  if (!confirm('Delete this contact?')) return;
+  contacts = contacts.filter(c => c.id !== id);
+  saveData(contacts);
+  closeModal('modal-contact');
+  closeModal('modal-view');
+  showToast('Contact deleted');
+  renderContacts();
+  refreshDashboard();
+}
+
+// ============ VIEW CONTACT ============
+function viewContact(id) {
+  viewingId = id;
+  const c = contacts.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('view-title').textContent = c.name;
+  const followers = c.followers ? c.followers.toLocaleString() : 'Unknown';
+  document.getElementById('view-body').innerHTML = `
+    <p style="color:var(--accent2);font-size:14px;">${esc(c.handle)}</p>
+    <p style="font-size:13px;color:var(--muted);margin-top:4px;">${followers} followers | ${c.niche || 'No niche'} | Community: ${c.community || 'unknown'}</p>
+    ${c.email ? `<p style="font-size:13px;color:var(--muted);margin-top:2px;">Email: ${esc(c.email)}</p>` : ''}
+    <p style="font-size:12px;color:var(--muted);margin-top:4px;">Added: ${new Date(c.createdAt).toLocaleDateString()}</p>
+  `;
+  renderViewNotes(c);
+  openModal('modal-view');
+}
+
+function renderViewNotes(c) {
+  const notesEl = document.getElementById('view-notes');
+  if (!c.notes || c.notes.length === 0) {
+    notesEl.innerHTML = '<p style="font-size:12px;color:var(--muted);">No notes yet</p>';
+    return;
+  }
+  notesEl.innerHTML = c.notes.slice().reverse().map(n => `<div class="note-item"><div class="note-date">${new Date(n.date).toLocaleString()}</div>${esc(n.text)}</div>`).join('');
+}
+
+function addNote() {
+  const text = document.getElementById('view-note').value.trim();
+  if (!text || !viewingId) return;
+  const c = contacts.find(x => x.id === viewingId);
+  if (!c) return;
+  if (!c.notes) c.notes = [];
+  c.notes.push({ text, date: new Date().toISOString() });
+  saveData(contacts);
+  document.getElementById('view-note').value = '';
+  renderViewNotes(c);
+  showToast('Note added');
+}
+
+function quickStatus(status) {
+  if (!viewingId) return;
+  const c = contacts.find(x => x.id === viewingId);
+  if (!c) return;
+  c.status = status;
+  if (!c.notes) c.notes = [];
+  c.notes.push({ text: `Status changed to: ${status}`, date: new Date().toISOString() });
+  saveData(contacts);
+  closeModal('modal-view');
+  showToast('Status updated');
+  renderContacts();
+  refreshDashboard();
+}
+
+function editFromView() {
+  const c = contacts.find(x => x.id === viewingId);
+  if (!c) return;
+  closeModal('modal-view');
+  document.getElementById('modal-title').textContent = 'Edit Contact';
+  document.getElementById('edit-id').value = c.id;
+  document.getElementById('f-handle').value = c.handle;
+  document.getElementById('f-name').value = c.name;
+  document.getElementById('f-followers').value = c.followers || '';
+  document.getElementById('f-niche').value = c.niche || '';
+  document.getElementById('f-community').value = c.community || 'unknown';
+  document.getElementById('f-status').value = c.status;
+  document.getElementById('f-email').value = c.email || '';
+  document.getElementById('f-notes').value = '';
+  document.getElementById('edit-actions').style.display = 'block';
+  openModal('modal-contact');
+}
+
+// ============ MESSAGES ============
+const defaultOutreach = [
+  {
+    name: 'Direct Value Prop',
+    body: `Hey [NAME]! I've been following your trading content and it's fire.
+
+I have a quick business opportunity for you - we provide a gold signals bot (80% win rate) that integrates directly into your Telegram/Discord. Your community gets free, highly profitable signals, and you earn revenue from every sign-up through your link.
+
+Zero effort on your end - we handle everything. Would you be open to a quick 10-min call to see how it works?`
+  },
+  {
+    name: 'Social Proof Opener',
+    body: `Hey [NAME]! Love what you're building with your trading community.
+
+I work with trading influencers in your range and we've been getting insane results - one of our partners added $4k/mo in passive revenue just by adding our gold signals bot to their Telegram group.
+
+The bot sends free signals to your community (80% win rate on gold) and you earn on every broker sign-up. Your audience gets value, you get paid. Win-win.
+
+Want me to send you a quick breakdown of how it works?`
+  },
+  {
+    name: 'Curiosity Hook',
+    body: `Hey [NAME] - quick question. If I could show you a way to add a new revenue stream to your trading community without creating any extra content or doing any extra work, would that interest you?
+
+It takes about 10 min to explain. I've been working with other trading creators in your space and the results have been crazy. Let me know if you're open to hearing about it.`
+  }
+];
+
+const defaultFollowups = [
+  {
+    name: 'Soft Follow-up (2 days)',
+    body: `Hey [NAME], just bumping this up! I know you're probably busy creating content.
+
+Quick recap: we integrate a gold signals bot into your community group (Telegram/Discord) that gives your followers free, profitable trading signals. You earn revenue from every sign-up.
+
+Happy to jump on a quick call whenever works for you - even 5 min would be enough to show you how it works. What do you think?`
+  },
+  {
+    name: 'Value-Add Follow-up (5 days)',
+    body: `Hey [NAME]! Not trying to spam you, but wanted to share something quick -
+
+One of the influencers we work with just crossed 200 sign-ups this month through the bot alone. That's real passive income on top of their regular content.
+
+If timing wasn't right before, no worries at all. But if you're curious, I can send you a 2-min video showing exactly how it works. Just say the word!`
+  },
+  {
+    name: 'Final Follow-up',
+    body: `Hey [NAME] - last message from me, I promise!
+
+Just wanted to leave the door open. If you're ever looking to add a new revenue stream for your community, our gold signals bot (80% profitable) is always here.
+
+No pressure at all. Wishing you all the best with your content!`
+  }
+];
+
+function renderMessages() {
+  document.getElementById('message-templates').innerHTML = defaultOutreach.map(t => `
+    <div class="message-template">
+      <h4>${t.name}</h4>
+      <p>${esc(t.body)}</p>
+      <button class="copy-btn" onclick="copyText(this, \`${t.body.replace(/`/g, '\\`')}\`)">Copy</button>
+    </div>`).join('');
+
+  document.getElementById('followup-templates').innerHTML = defaultFollowups.map(t => `
+    <div class="message-template">
+      <h4>${t.name}</h4>
+      <p>${esc(t.body)}</p>
+      <button class="copy-btn" onclick="copyText(this, \`${t.body.replace(/`/g, '\\`')}\`)">Copy</button>
+    </div>`).join('');
+
+  const custom = loadTemplates();
+  document.getElementById('custom-templates').innerHTML = custom.map((t, i) => `
+    <div class="message-template">
+      <h4>${esc(t.name)}</h4>
+      <p>${esc(t.body)}</p>
+      <button class="copy-btn" onclick="copyText(this, \`${t.body.replace(/`/g, '\\`')}\`)">Copy</button>
+      <button class="copy-btn" style="background:var(--red);margin-left:4px;" onclick="deleteTemplate(${i})">Delete</button>
+    </div>`).join('');
+}
+
+function copyText(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 1500);
+  });
+}
+
+function saveCustomTemplate() {
+  const name = document.getElementById('custom-tpl-name').value.trim();
+  const body = document.getElementById('custom-tpl-body').value.trim();
+  if (!name || !body) { showToast('Fill in both fields'); return; }
+  const templates = loadTemplates();
+  templates.push({ name, body });
+  saveTemplates(templates);
+  document.getElementById('custom-tpl-name').value = '';
+  document.getElementById('custom-tpl-body').value = '';
+  renderMessages();
+  showToast('Template saved');
+}
+
+function deleteTemplate(i) {
+  const templates = loadTemplates();
+  templates.splice(i, 1);
+  saveTemplates(templates);
+  renderMessages();
+  showToast('Template deleted');
+}
+
+// ============ SETTINGS / EXPORT ============
+function renderSettings() {
+  const total = contacts.length;
+  const contacted = contacts.filter(c => ['contacted','call_scheduled','closed','lost'].includes(c.status)).length;
+  const responseRate = contacted > 0 ? Math.round(contacts.filter(c => ['call_scheduled','closed'].includes(c.status)).length / contacted * 100) : 0;
+  document.getElementById('outreach-stats').innerHTML = `
+    <div class="stat-card"><div class="label">Response Rate</div><div class="value accent">${responseRate}%</div></div>
+    <div class="stat-card" style="margin-top:10px;"><div class="label">Avg. Notes Per Contact</div><div class="value">${total > 0 ? (contacts.reduce((s,c) => s + (c.notes?.length||0), 0) / total).toFixed(1) : '0'}</div></div>
+  `;
+}
+
+function exportCSV() {
+  const headers = ['Handle','Name','Followers','Niche','Community','Status','Email','Created','Notes'];
+  const rows = contacts.map(c => [
+    c.handle, c.name, c.followers, c.niche, c.community, c.status, c.email,
+    c.createdAt, (c.notes||[]).map(n=>n.text).join(' | ')
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  download(csv, 'influencer-contacts.csv', 'text/csv');
+}
+
+function importCSV(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    const lines = ev.target.result.split('\n').filter(l => l.trim());
+    if (lines.length < 2) { showToast('Empty CSV'); return; }
+    const parseRow = line => {
+      const result = []; let current = ''; let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        if (line[i] === '"') { inQuotes = !inQuotes; }
+        else if (line[i] === ',' && !inQuotes) { result.push(current.trim()); current = ''; }
+        else { current += line[i]; }
+      }
+      result.push(current.trim());
+      return result;
+    };
+    let imported = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const cols = parseRow(lines[i]);
+      if (cols.length < 2) continue;
+      const handle = cols[0] || '@unknown';
+      if (contacts.some(c => c.handle.toLowerCase() === handle.toLowerCase())) continue;
+      contacts.push({
+        id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5) + i,
+        handle, name: cols[1] || handle,
+        followers: parseInt(cols[2]) || 0,
+        niche: cols[3] || '', community: cols[4] || 'unknown',
+        status: cols[5] || 'lead', email: cols[6] || '',
+        createdAt: cols[7] || new Date().toISOString(),
+        notes: cols[8] ? [{ text: cols[8], date: new Date().toISOString() }] : [],
+      });
+      imported++;
+    }
+    saveData(contacts);
+    showToast(`Imported ${imported} contacts`);
+    renderContacts(); refreshDashboard();
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function exportJSON() {
+  const data = { contacts, templates: loadTemplates(), exportedAt: new Date().toISOString() };
+  download(JSON.stringify(data, null, 2), 'hts-crm-backup.json', 'application/json');
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.contacts) { contacts = data.contacts; saveData(contacts); }
+      if (data.templates) { saveTemplates(data.templates); }
+      showToast('Backup restored');
+      renderContacts(); refreshDashboard(); renderMessages();
+    } catch { showToast('Invalid backup file'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function download(content, filename, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+
+// ============ PIPELINE LEGEND FIX ============
+document.querySelectorAll('.pipeline-legend span').forEach(s => {
+  const c = getComputedStyle(s).getPropertyValue('--c').trim();
+  s.style.setProperty('--dot-color', c);
+});
+const style = document.createElement('style');
+style.textContent = `.pipeline-legend span::before { background: var(--dot-color, var(--muted)); }
+.leg-lead { --dot-color: var(--accent); } .leg-contacted { --dot-color: var(--orange); }
+.leg-call { --dot-color: var(--accent2); } .leg-closed { --dot-color: var(--green); }
+.leg-lost { --dot-color: var(--red); }`;
+document.head.appendChild(style);
+
+// ============ INIT ============
+refreshDashboard();
+</script>
+</body>
+</html>
